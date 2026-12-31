@@ -99,14 +99,14 @@ test('closing all open tiles wins', () => {
   assert.equal(r.state.flips, 3);
 });
 
-test('shut that leaves no makeable target loses the game', () => {
+test('shut that exhausts the roll returns to ready for a new roll', () => {
   let st = createGame();
   st.tiles.forEach(t => { if (![5, 12].includes(t.value)) t.open = false; });
   st = { ...st, status: 'turn', dice: [2, 3], targets: [5, 2, 3], flips: 0 };
   const r = shut(st, [5]);                       // consumes total 5; tile 12 open, [2,3] unmakeable
   assert.equal(r.ok, true);
-  assert.equal(r.state.status, 'lost');
-  assert.equal(openTileSum(r.state), 12);        // loss score for the UI
+  assert.equal(r.state.status, 'ready');         // roll exhausted → roll again, NOT game over
+  assert.equal(openTileSum(r.state), 12);        // loss score if a future roll is unmakeable
 });
 
 test('shut returns a new state and never mutates the input', () => {

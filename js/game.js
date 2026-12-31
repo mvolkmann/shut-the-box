@@ -103,6 +103,7 @@ export function shut(state, tileIds) {
   const next = { ...state, tiles, targets, flips: state.flips + 1 };
 
   if (!tiles.some(t => t.open)) next.status = 'won';
-  else next.status = anyTargetMakeable(next) ? 'turn' : 'lost';
+  else if (anyTargetMakeable(next)) next.status = 'turn';
+  else next.status = 'ready'; // this roll is exhausted — roll again
   return { ok: true, state: next };
 }
