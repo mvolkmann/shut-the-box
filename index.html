@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shut the Box</title>
+  <meta name="description" content="A single-player web version of the classic dice game Shut the Box.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Shut the Box</h1>
+    <div id="stats" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <div id="dice" aria-live="polite">Roll to play</div>
+    <div id="targets" aria-label="Targets for this roll"></div>
+
+    <div id="board" role="group" aria-label="Tiles"></div>
+
+    <div id="controls">
+      <span id="flips">Flips: 0</span>
+      <span id="sum"></span>
+      <button id="roll" type="button">Roll</button>
+      <button id="shut" type="button" disabled>Shut</button>
+      <button id="new-game" type="button">New game</button>
+    </div>
+
+    <p id="message" aria-live="polite"></p>
+  </main>
+
+  <footer>
+    <p>Roll two dice, then shut tiles that add up to the total — or to either die
+    separately. Shut all 12 to win with as few flips as you can. If a roll can't be
+    covered, the box flips your highest tile; a third uncovered roll ends the game.</p>
+  </footer>
+
+  <script type="module" src="js/ui.js"></script>
+</body>
+</html>
