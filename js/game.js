@@ -74,3 +74,35 @@ export function roll(state, rng = Math.random) {
 export function openTileSum(state) {
   return state.tiles.reduce((sum, t) => (t.open ? sum + t.value : sum), 0);
 }
+
+/**
+ * Attempt to shut the selected tiles. The selection's sum must equal exactly
+ * one remaining target, which is then consumed. On success returns a new
+ * state with win/loss transitions applied; the input is never mutated.
+ * @param {GameState} state
+ * @param {number[]} tileIds values of the selected tiles (1..12)
+ * @returns {{ ok: true, state: GameState } | { ok: false, reason: string }}
+ *   reason: 'not-your-turn' | 'empty' | 'unknown-tile' | 'duplicate' | 'already-closed' | 'no-match'
+ */
+export function shut(state, tileIds) {
+  if (state.status !== 'turn') return { ok: false, reason: 'not-your-turn' };
+  if (tileIds.length === 0) return { ok: false, reason: 'empty' };
+  if (tileIds.some(id => !Number.isInteger(id) || id < 1 || id > 12)) {
+    return { ok: false, reason: 'unknown-tile' };
+  }
+  if (new Set(tileIds).size !== tileIds.length) return { ok: false, reason: 'duplicate' };
+  if (tileIds.some(id => !state.tiles[id - 1].open)) return { ok: false, reason: 'already-closed' };
+
+  const sum = tileIds.reduce((total, id) => total + id, 0);
+  const targetIndex = state.targets.indexOf(sum);
+  if (targetIndex === -1) return { ok: false, reason: 'no-match' };
+
+  const targets = state.targets.slice();
+  targets.splice(targetIndex, 1);
+  const tiles = state.tiles.map(t => (tileIds.includes(t.value) ? { ...t, open: false } : t));
+  const next = { ...state, tiles, targets, flips: state.flips + 1 };
+
+  if (!tiles.some(t => t.open)) next.status = 'won';
+  else next.status = anyTargetMakeable(next) ? 'turn' : 'lost';
+  return { ok: true, state: next };
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, roll, canMakeTarget, anyTargetMakeable, openTileSum } from '../js/game.js';
+import { createGame, roll, shut, canMakeTarget, anyTargetMakeable, openTileSum } from '../js/game.js';
 
 test('createGame starts 12 open tiles, ready', () => {
   const s = createGame();
@@ -45,4 +45,73 @@ test('anyTargetMakeable / openTileSum', () => {
   const s = createGame();
   assert.equal(anyTargetMakeable({ ...s, targets: [7] }), true);
   assert.equal(openTileSum(s), 78); // 1+...+12
+});
+
+test('shut by total consumes the total target', () => {
+  const st = roll(createGame(), () => 0.5);      // [4,4], targets [8,4,4]
+  const r = shut(st, [8]);                        // sum 8 = total
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.state.targets, [4, 4]);      // total consumed, dice targets remain
+  assert.equal(r.state.tiles[7].open, false);     // tile 8 closed
+  assert.equal(r.state.flips, 1);
+  assert.equal(r.state.status, 'turn');           // [4,4] still makeable from open tiles
+});
+
+test('shut by a single die consumes that die target only', () => {
+  const seq = [0.4, 0.99]; let i = 0;
+  const st = roll(createGame(), () => seq[i++]); // [3,6], targets [9,3,6]
+  const r = shut(st, [3]);                       // sum 3 = the d1 target, not the total
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.state.targets, [9, 6]);
+  assert.equal(r.state.tiles[2].open, false);
+});
+
+test('doubles allow two separate die shuts from one roll', () => {
+  const st = roll(createGame(), () => 0.4);      // [3,3], targets [6,3,3]
+  const first = shut(st, [3]);                   // one die target
+  assert.deepEqual(first.state.targets, [6, 3]);
+  const second = shut(first.state, [1, 2]);      // the other die target
+  assert.equal(second.ok, true);
+  assert.deepEqual(second.state.targets, [6]);
+  assert.equal(second.state.flips, 2);
+});
+
+test('shut rejects invalid selections without mutating state', () => {
+  const st = roll(createGame(), () => 0.5);      // [4,4], targets [8,4,4]
+  assert.equal(shut(st, []).reason, 'empty');
+  assert.equal(shut(st, [13]).reason, 'unknown-tile');
+  assert.equal(shut(st, [0]).reason, 'unknown-tile');
+  st.tiles[0].open = false;                      // close tile 1
+  assert.equal(shut(st, [1]).reason, 'already-closed');
+  assert.equal(shut(st, [4, 4, 4]).reason, 'duplicate');
+  assert.equal(shut(st, [12]).reason, 'no-match'); // sum 12 matches no target
+  assert.equal(shut({ ...st, status: 'ready' }, [4]).reason, 'not-your-turn');
+  assert.equal(st.flips, 0);                     // nothing consumed
+});
+
+test('closing all open tiles wins', () => {
+  let st = createGame();
+  st.tiles.forEach(t => { if (![2, 3, 4].includes(t.value)) t.open = false; });
+  st = { ...st, status: 'turn', dice: [4, 5], targets: [9], flips: 2 };
+  const r = shut(st, [2, 3, 4]);                 // sum 9 = total, nothing left open
+  assert.equal(r.ok, true);
+  assert.equal(r.state.status, 'won');
+  assert.equal(r.state.flips, 3);
+});
+
+test('shut that leaves no makeable target loses the game', () => {
+  let st = createGame();
+  st.tiles.forEach(t => { if (![5, 12].includes(t.value)) t.open = false; });
+  st = { ...st, status: 'turn', dice: [2, 3], targets: [5, 2, 3], flips: 0 };
+  const r = shut(st, [5]);                       // consumes total 5; tile 12 open, [2,3] unmakeable
+  assert.equal(r.ok, true);
+  assert.equal(r.state.status, 'lost');
+  assert.equal(openTileSum(r.state), 12);        // loss score for the UI
+});
+
+test('shut returns a new state and never mutates the input', () => {
+  const st = roll(createGame(), () => 0.5);
+  const before = JSON.parse(JSON.stringify(st));
+  shut(st, [8]);
+  assert.deepEqual(st, before);
 });
