@@ -18,12 +18,52 @@ test('roll sets dice in 1..6, targets [total, d1, d2], status turn', () => {
   assert.equal(s.status, 'turn');
 });
 
-test('roll when nothing is makeable ends the game as a loss', () => {
+test('unmakeable roll burns the highest open tile as strike 1', () => {
   const s = createGame();
-  s.tiles.forEach(t => { if (t.value !== 12) t.open = false; }); // only 12 open
-  const r = roll(s, () => 0); // 1 + 1 → targets [2,1,1], none makeable from {12}
-  assert.equal(r.status, 'lost');
+  s.tiles.forEach(t => { if (![5, 12].includes(t.value)) t.open = false; }); // open: 5, 12
+  const r = roll(s, () => 0); // 1 + 1 → targets [2,1,1], none makeable from {5,12}
+  assert.equal(r.status, 'ready');            // roll again after the burn
+  assert.equal(r.strikes, 1);
+  assert.equal(r.burned, 12);                 // highest open tile flipped
+  assert.equal(r.tiles[11].open, false);
+  assert.equal(r.tiles[4].open, true);
   assert.deepEqual(r.dice, [1, 1]);
+});
+
+test('second unmakeable roll burns again at strike 2', () => {
+  const s = createGame();
+  s.tiles.forEach(t => { if (![3, 5, 12].includes(t.value)) t.open = false; });
+  const first = roll(s, () => 0);            // burn 12, strike 1
+  const second = roll(first, () => 0);       // nothing makeable from {3,5} → burn 5
+  assert.equal(second.status, 'ready');
+  assert.equal(second.strikes, 2);
+  assert.equal(second.burned, 5);
+  assert.equal(second.tiles[4].open, false);
+});
+
+test('third unmakeable roll ends the game as a loss', () => {
+  const s = createGame();
+  s.tiles.forEach(t => { if (![3, 5, 12].includes(t.value)) t.open = false; });
+  const r1 = roll(s, () => 0);               // burn 12, strike 1
+  const r2 = roll(r1, () => 0);              // burn 5, strike 2
+  const r3 = roll(r2, () => 0);              // nothing makeable from {3} → strike 3
+  assert.equal(r3.status, 'lost');
+  assert.equal(r3.strikes, 3);
+  assert.equal(openTileSum(r3), 3);          // the surviving tile is the loss score
+});
+
+test('burning the last open tile wins the game', () => {
+  const s = createGame();
+  s.tiles.forEach(t => { if (t.value !== 12) t.open = false; });
+  const r = roll(s, () => 0);                // 1+1 unmakeable from {12}; burn 12 → nothing left
+  assert.equal(r.status, 'won');
+  assert.equal(r.burned, 12);
+});
+
+test('createGame starts with no strikes and no burn', () => {
+  const s = createGame();
+  assert.equal(s.strikes, 0);
+  assert.equal(s.burned, null);
 });
 
 test('roll does not mutate the input state', () => {

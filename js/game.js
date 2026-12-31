@@ -10,8 +10,14 @@
  * @property {null | [number, number]} dice
  * @property {number[]} targets    remaining targets for this roll: [total, d1, d2], consumed ones removed
  * @property {number} flips
+ * @property {number} strikes      unmakeable rolls so far (MAX_STRIKES ends the game)
+ * @property {null | number} burned  tile the box flipped on the latest roll, if it was unmakeable
  * @property {'ready' | 'turn' | 'won' | 'lost'} status
  */
+
+/** Unmakeable rolls tolerated per game: the 1st and 2nd burn the highest open
+ *  tile, the 3rd ends the game. */
+export const MAX_STRIKES = 3;
 
 /** @returns {GameState} a fresh game: all 12 tiles open, ready to roll. */
 export function createGame() {
@@ -20,6 +26,8 @@ export function createGame() {
     dice: null,
     targets: [],
     flips: 0,
+    strikes: 0,
+    burned: null,
     status: 'ready',
   };
 }
@@ -51,8 +59,10 @@ export function anyTargetMakeable(state) {
 }
 
 /**
- * Roll both dice. Produces targets [total, d1, d2]; if no target is makeable
- * from the open tiles, the game ends immediately as a loss.
+ * Roll both dice. Produces targets [total, d1, d2]. If no target is makeable
+ * from the open tiles the roll is a strike: the 1st and 2nd strikes burn the
+ * highest open tile (the box flips it) and the player rolls again; the
+ * MAX_STRIKES-th strike ends the game as a loss.
  * @param {GameState} state
  * @param {() => number} [rng] injectable for tests; defaults to Math.random
  * @returns {GameState} a new state; the input is never mutated
@@ -64,9 +74,22 @@ export function roll(state, rng = Math.random) {
     ...state,
     dice: [d1, d2],
     targets: [d1 + d2, d1, d2],
+    burned: null,
     status: 'turn',
   };
-  next.status = anyTargetMakeable(next) ? 'turn' : 'lost';
+  if (anyTargetMakeable(next)) return next;
+
+  // Unmakeable roll → strike.
+  next.strikes = state.strikes + 1;
+  if (next.strikes >= MAX_STRIKES) {
+    next.status = 'lost';
+    return next;
+  }
+  // Burn the highest open tile, then roll again.
+  const highest = next.tiles.filter(t => t.open).reduce((a, b) => (b.value > a.value ? b : a));
+  next.tiles = next.tiles.map(t => (t.value === highest.value ? { ...t, open: false } : t));
+  next.burned = highest.value;
+  next.status = next.tiles.some(t => t.open) ? 'ready' : 'won'; // burning the last tile wins
   return next;
 }
 
