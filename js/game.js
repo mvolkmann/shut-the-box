@@ -8,7 +8,7 @@
  * @typedef {Object} GameState
  * @property {Tile[]} tiles        12 entries, index = value - 1
  * @property {null | [number, number]} dice
- * @property {number[]} targets    remaining targets for this roll: [total, d1, d2], consumed ones removed
+ * @property {number[]} targets    remaining targets for this roll: the total; removed once shut
  * @property {number} flips
  * @property {number} strikes      unmakeable rolls so far (MAX_STRIKES ends the game)
  * @property {null | number} burned  tile the box flipped on the latest roll, if it was unmakeable
@@ -59,10 +59,11 @@ export function anyTargetMakeable(state) {
 }
 
 /**
- * Roll both dice. Produces targets [total, d1, d2]. If no target is makeable
- * from the open tiles the roll is a strike: the 1st and 2nd strikes burn the
- * highest open tile (the box flips it) and the player rolls again; the
- * MAX_STRIKES-th strike ends the game as a loss.
+ * Roll both dice. The roll presents a single target: the total [d1 + d2]; any
+ * combination of open tiles summing to it may be shut, and the roll ends after
+ * that shut. If no combination of open tiles makes the total the roll is a
+ * strike: the 1st and 2nd strikes burn the highest open tile (the box flips
+ * it) and the player rolls again; the MAX_STRIKES-th strike ends the game.
  * @param {GameState} state
  * @param {() => number} [rng] injectable for tests; defaults to Math.random
  * @returns {GameState} a new state; the input is never mutated
@@ -75,7 +76,7 @@ export function roll(state, rng = Math.random) {
   const next = {
     ...state,
     dice: [d1, d2],
-    targets: [d1 + d2, d1, d2],
+    targets: [d1 + d2],
     burned: null,
     status: 'turn',
   };
@@ -102,8 +103,9 @@ export function openTileSum(state) {
 
 /**
  * Attempt to shut the selected tiles. The selection's sum must equal exactly
- * one remaining target, which is then consumed. On success returns a new
- * state with win/loss transitions applied; the input is never mutated.
+ * the roll's total target, which is then consumed and the roll ends. On
+ * success returns a new state with win/loss transitions applied; the input is
+ * never mutated.
  * @param {GameState} state
  * @param {number[]} tileIds values of the selected tiles (1..12)
  * @returns {{ ok: true, state: GameState } | { ok: false, reason: string }}

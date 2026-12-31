@@ -43,19 +43,16 @@ accounts, no backend.
 Classic Shut the Box, single player:
 
 - 12 tiles numbered 1–12, all open at start. Two six-sided dice per turn.
-- A roll produces up to three **targets**: the total (`d1+d2`), `d1`, and `d2`.
-  Each target may be used **once** per roll. (Formalization is a builder call: the
-  approved sketch said "shut tiles summing to the total, or to each die individually";
-  "each target once" is the clean rule that makes that precise, including doubles.)
-- A **shut** selects open, unselected tiles whose sum equals exactly one available
-  target; that target is consumed, the tiles close, and the flip count increases by 1.
-- The player **must** shut whenever any target is makeable from the open tiles; the
-  turn continues until the roll is exhausted or the game is won or lost. (Also a
-  formalization: the standard "you're out if you can't shut" rule, made strict so the
-  UI never has a dead end.)
-- When a roll is **exhausted** (remaining targets unmakeable after the shuts made),
-  the player rolls again.
-- Rolling when **no** target is makeable from the open tiles is a **strike**. The
+- A roll presents a single **target**: the total (`d1+d2`). Any combination of
+  open tiles summing to it may be shut. *(Ruleset revised 2026-12-30 after the
+  human partner's correction: the earlier "total plus each die individually"
+  formalization is superseded — a roll is one shut opportunity against the
+  total, and the roll ends after it.)*
+- A **shut** selects open, unselected tiles whose sum equals the total; the
+  tiles close, the flip count increases by 1, and the roll ends — the player
+  rolls again.
+- The player **must** shut whenever the total is makeable from the open tiles.
+- Rolling when **no** combination of the open tiles makes the total is a **strike**. The
   1st and 2nd strikes burn the highest open tile (the box flips it) and the player
   rolls again; the **3rd strike** ends the game as a **loss**. Burning the last open
   tile wins. *(Decision, delegated by the human partner: simulations of the strict
