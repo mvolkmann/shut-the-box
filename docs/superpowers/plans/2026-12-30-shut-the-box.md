@@ -14,7 +14,7 @@
 
 - No dependencies, no build step — plain ES modules served statically.
 - Game logic must stay pure (no DOM access in `game.js` / `stats.js`); UI code lives only in `ui.js`.
-- Rules exactly as formalized in the spec's "Rules" section: targets `[total, d1, d2]`, each consumed once per roll; must shut when any target is makeable; unmakeable roll → immediate loss; win = all 12 closed (score: flips); loss score = sum of open tile values.
+- Rules exactly as formalized in the spec's "Rules" section: targets `[total, d1, d2]`, each consumed once per roll; must shut when any target is makeable; unmakeable roll → immediate loss; win = all 12 closed (score: flips); loss score = sum of open tile values. *(The "immediate loss" clause was superseded during Task 4 by the three-strike burn rule — see the spec's "Rules (formalized)" and the ledger.)*
 - Tests run with `node --test` (Node LTS ≥ 20 installed via nvm; use `bash -l -c "..."` so nvm loads).
 - Stats key in localStorage: `stb-stats`.
 
@@ -24,7 +24,7 @@ Failure modes the spec implies but that no single task's happy-path tests would 
 
 1. **Invalid selections** (closed tile, duplicate tile, sum matching no target) must leave game state unchanged and surface a clear message — Task 2 tests + Task 4 browser check.
 2. **Doubles** (`d1 === d2`) must allow two separate die-value shuts from one roll (e.g. 3+3: shut {3} then {1,2}) — Task 2 tests.
-3. **Unmakeable roll** must end the game immediately as a loss, not leave a dead 'turn' state — Task 1 tests.
+3. **Unmakeable roll** must end the game immediately as a loss, not leave a dead 'turn' state — Task 1 tests. *(Superseded: see the spec's "Rules (formalized)" — an unmakeable roll is a strike; strikes 1–2 burn the highest open tile, strike 3 ends the game.)*
 4. **Missing or corrupt localStorage stats** (first visit, hand-edited JSON) must fall back to defaults without crashing — Task 3 tests.
 5. **A finished game must record stats exactly once**, even if the player clicks around after the banner appears — Task 4 browser check.
 

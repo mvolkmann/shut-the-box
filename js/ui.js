@@ -85,8 +85,9 @@ function render() {
 
   // Show the roll's three targets; consumed ones stay visible, struck through.
   // Doubles ([6,3,3]) are matched by count so the right copies get struck.
+  // Only during an active turn — an exhausted or burned roll leaves no live targets.
   els.targets.textContent = '';
-  if (lastRollTargets) {
+  if (lastRollTargets && state.status === 'turn') {
     const remaining = [...state.targets];
     for (const target of lastRollTargets) {
       const span = document.createElement('span');

@@ -5,8 +5,12 @@ export const DEFAULT_STATS = { games: 0, wins: 0, bestFlips: null, streak: 0 };
 
 const KEY = 'stb-stats';
 
+/** A stats counter must be a non-negative integer; anything else is corrupt. */
+const isCount = v => Number.isInteger(v) && v >= 0;
+
 /**
- * Load stats from storage; missing or corrupt data falls back to defaults.
+ * Load stats from storage; missing, corrupt, or type-invalid data falls back
+ * to defaults, field by field (hand-edited JSON may parse yet carry garbage).
  * @param {{ getItem(key: string): string | null }} storage
  * @returns {{ games: number, wins: number, bestFlips: number | null, streak: number }}
  */
@@ -23,7 +27,14 @@ export function loadStats(storage) {
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return { ...DEFAULT_STATS };
     }
-    return { ...DEFAULT_STATS, ...parsed };
+    return {
+      games: isCount(parsed.games) ? parsed.games : DEFAULT_STATS.games,
+      wins: isCount(parsed.wins) ? parsed.wins : DEFAULT_STATS.wins,
+      bestFlips: parsed.bestFlips === null || isCount(parsed.bestFlips)
+        ? parsed.bestFlips
+        : DEFAULT_STATS.bestFlips,
+      streak: isCount(parsed.streak) ? parsed.streak : DEFAULT_STATS.streak,
+    };
   } catch {
     return { ...DEFAULT_STATS };
   }

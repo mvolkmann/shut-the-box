@@ -155,3 +155,12 @@ test('shut returns a new state and never mutates the input', () => {
   shut(st, [8]);
   assert.deepEqual(st, before);
 });
+
+test('roll on a board with no open tiles is a safe no-op', () => {
+  const s = createGame();
+  s.tiles.forEach(t => { t.open = false; });
+  s.status = 'won';
+  const r = roll(s, () => 0);
+  assert.equal(r.status, 'won');
+  assert.equal(r.dice, null); // untouched
+});

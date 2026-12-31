@@ -68,6 +68,8 @@ export function anyTargetMakeable(state) {
  * @returns {GameState} a new state; the input is never mutated
  */
 export function roll(state, rng = Math.random) {
+  // A finished board has nothing to roll; keep the pure API total (no throw).
+  if (!state.tiles.some(t => t.open)) return { ...state };
   const d1 = 1 + Math.floor(rng() * 6);
   const d2 = 1 + Math.floor(rng() * 6);
   const next = {
