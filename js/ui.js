@@ -105,6 +105,9 @@ function render() {
     ? `Selected: ${selection.reduce((a, b) => a + b, 0)}`
     : '';
   els.roll.disabled = state.status !== 'ready';
+  els.roll.title = state.status === 'turn'
+    ? 'Locked until this roll’s targets are all shut or impossible'
+    : '';
   els.shut.disabled = state.status !== 'turn';
 
   if (state.status === 'ready') {
@@ -117,7 +120,9 @@ function render() {
       setMessage('Roll the dice to start your turn.');
     }
   } else if (state.status === 'turn') {
-    setMessage(selection.length ? '' : 'Pick tiles that match a target, then Shut.');
+    setMessage(selection.length
+      ? ''
+      : 'Pick tiles that match a target, then Shut — Roll unlocks only when this roll is exhausted.');
   } else if (state.status === 'won') {
     setMessage(`You shut the box in ${state.flips} flip${state.flips === 1 ? '' : 's'}!`, 'won');
   } else if (state.status === 'lost') {
